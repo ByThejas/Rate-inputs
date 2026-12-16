@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Price log</title>
+<meta name="claude:search" content="A mobile ledger for recording plus and minus amounts against people's names, by voice or typing. It shows plus, minus and total in columns, with daily totals and Monday weekly tallies, in a flat dark dashboard design with light mode and colour themes. A simple khata or account book.">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Price log">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<aside class="side" id="side">
+  <div class="brand"><img src="icon.svg" alt="" width="40" height="40"><div><b>Price log</b><span>Plus and minus ledger</span></div></div>
+  <div id="sideSearch"></div>
+  <nav aria-label="Menu">
+    <p>Menu</p>
+    <button class="nav" data-go="ledger" disabled><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM5 10h14M10 10v9"/></svg>Ledger</button>
+    <p>Records</p>
+    <button class="nav" data-go="calendar" disabled><svg viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 4v4M15 4v4"/></svg>Calendar</button>
+    <button class="nav" data-go="reports" disabled><svg viewBox="0 0 24 24"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg>Reports</button>
+    <p>Add</p>
+    <button class="nav" id="sideAdd" disabled><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add person</button>
+  </nav>
+  <div class="foot">
+    <div class="looks" id="sideModes" role="group" aria-label="Appearance">
+      <button data-mode="dark" aria-label="Dark"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <button data-mode="light" aria-label="Light"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg></button>
+      <button data-mode="auto" aria-label="Match device"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H4zM9 20h6M12 16v4"/></svg></button>
+    </div>
+    <button class="nav" id="sideTheme"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 4v16"/></svg>Theme colour</button>
+  </div>
+</aside>
+
+<header class="top" id="top">
+  <button class="btn icon" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+  <div class="heading">
+    <h1 id="title">Price log</h1>
+    <p class="meta"><span class="clock" id="clock"></span><span id="status" role="status"></span></p>
+  </div>
+  <button class="btn icon" id="addPerson" aria-label="Add person" disabled><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="btn icon" id="themeBtn" aria-label="Theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" class="fill"/></svg></button>
+</header>
+
+<main class="app" id="app">
+  <div class="card banner" id="banner" hidden>
+    <i class="dot"></i>
+    <p class="when"><b>Day started 6:00 am</b><span id="resets"></span></p>
+    <div class="bannerActs">
+      <button class="btn primary" id="deskMic" disabled>Speak an entry</button>
+      <button class="btn plus" id="deskPlus" disabled>+ Plus</button>
+      <button class="btn minus" id="deskMinus" disabled>− Minus</button>
+      <button class="btn" id="deskAdd" disabled>Add person</button>
+    </div>
+  </div>
+
+  <section class="dues" id="dues" aria-label="Money owed to you" hidden></section>
+
+  <div id="reportControls" hidden>
+    <div class="segmented" id="period" role="group" aria-label="Report period">
+      <button data-mode="day">Daily</button><button data-mode="week">Weekly</button>
+    </div>
+    <div class="stepper">
+      <button class="btn icon" id="prev" aria-label="Earlier"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+      <b id="periodLabel"></b>
+      <button class="btn icon" id="next" aria-label="Later"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+    </div>
+  </div>
+
+  <div class="wrap" id="summary" hidden>
+    <section class="tiles" aria-live="polite">
+      <div class="tile wide"><span>Total</span><b id="net">₹0</b><small id="netNote"></small></div>
+      <div class="tile"><span>Plus today</span><b class="plus" id="tp">₹0</b><small id="tpNote"></small></div>
+      <div class="tile"><span>Minus today</span><b class="minus" id="tm">₹0</b><small id="tmNote"></small></div>
+      <div class="tile wide"><span>Earlier balance</span><b id="earlier">₹0</b><small>carried forward</small></div>
+    </section>
+  </div>
+
+  <div class="toolbar" id="personActs" hidden>
+    <button class="btn" id="share"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"/></svg>Send on WhatsApp</button>
+    <button class="btn" id="addOld">Add earlier balance</button>
+  </div>
+
+  <div id="calendar" hidden>
+    <div class="card month">
+      <div class="stepper">
+        <button class="btn icon" id="monthPrev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+        <b id="monthLabel"></b>
+        <button class="btn icon" id="monthNext" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+      </div>
+      <div class="days week" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+      <div class="days" id="days"></div>
+    </div>
+    <div class="segmented" id="quick" role="group" aria-label="Quick ranges">
+      <button data-range="today">Today</button><button data-range="week">Week</button><button data-range="month">Month</button><button data-range="all">All</button>
+    </div>
+    <label>Person<select id="who"></select></label>
+    <p class="rangeText" id="rangeText" aria-live="polite"></p>
+    <button class="btn primary" id="export" disabled>Export as text message</button>
+  </div>
+
+  <input id="search" type="search" placeholder="Search" aria-label="Search names" hidden>
+  <div class="head" id="head" hidden><h2 id="section"></h2><p class="caption" id="caption"></p></div>
+  <div class="card table" id="table" hidden></div>
+  <button class="text more" id="older" hidden></button>
+  <p class="empty" id="empty">Loading your entries…</p>
+  <button class="text danger" id="delPerson" hidden>Delete person</button>
+</main>
+
+<div class="rail" id="rail" aria-label="Jump to a letter" hidden></div>
+
+<nav class="dock" id="dock">
+  <button class="tab" id="left" disabled></button>
+  <button class="tab" id="cal" disabled></button>
+  <button class="mic" id="mic" aria-label="Speak an entry" disabled><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+  <button class="tab" id="right" disabled></button>
+</nav>
+
+<div id="scrim" hidden>
+  <section class="sheet center" id="listenSheet" role="dialog" aria-label="Listening" hidden>
+    <div class="pulse"><i></i><i></i><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></div>
+    <p class="live" id="live" aria-live="polite"></p>
+    <p class="muted">Say a name, plus or minus, and the amount. Or “Ravi paid 300 UPI and 200 cash”.</p>
+    <button class="btn primary" id="stop">Done</button>
+    <button class="text" id="typeInstead">Type instead</button>
+  </section>
+
+  <form class="sheet" id="typeSheet" role="dialog" aria-label="Type an entry" hidden>
+    <h2>Type an entry</h2>
+    <input id="cmd" placeholder="Ravi plus 500 for cement" aria-label="Command" autocomplete="off" enterkeyhint="go">
+    <p class="muted" id="typeHelp"></p>
+    <div class="acts"><button type="button" class="text close">Cancel</button><button class="btn primary">Check entry</button></div>
+  </form>
+
+  <form class="sheet" id="entrySheet" role="dialog" aria-labelledby="ftitle" novalidate hidden>
+    <h2 id="ftitle"></h2>
+    <p class="muted" id="heard"></p>
+    <label id="lname">Name<input id="fname" maxlength="60" autocomplete="off" list="names"></label>
+    <datalist id="names"></datalist>
+    <p class="muted" id="hint"></p>
+    <div class="segmented" role="group" aria-label="Plus or minus">
+      <button type="button" class="plus" id="sPlus">+ Plus</button>
+      <button type="button" class="minus" id="sMinus">− Minus</button>
+    </div>
+    <label><span id="lamt">Amount</span><span class="money">₹<input id="famt" inputmode="decimal" autocomplete="off" placeholder="0"></span></label>
+    <label class="check"><input type="checkbox" id="fold">Earlier balance (from before today)</label>
+    <label>Note<input id="fnote" maxlength="80" autocomplete="off" placeholder="Optional"></label>
+    <div class="pair">
+      <label>Date<input id="fdate" type="date"></label>
+      <label>Time<input id="ftime" type="time"></label>
+    </div>
+    <p class="error" id="ferr" role="alert"></p>
+    <div class="acts"><button type="button" class="text close">Cancel</button><button class="btn primary">Save</button></div>
+    <button type="button" class="text danger" id="delEntry">Delete entry</button>
+  </form>
+
+  <form class="sheet" id="collectSheet" role="dialog" aria-labelledby="ctitle" novalidate hidden>
+    <h2 id="ctitle">Collect money</h2>
+    <p class="muted" id="cheard"></p>
+    <label id="cwhoRow">Person<select id="cwho"></select></label>
+    <p class="owes" id="cowes"></p>
+    <div class="pair">
+      <label>UPI<span class="money">₹<input id="upi" inputmode="decimal" autocomplete="off" placeholder="0"></span></label>
+      <label>Cash<span class="money">₹<input id="cash" inputmode="decimal" autocomplete="off" placeholder="0"></span></label>
+    </div>
+    <div class="pair" id="fills">
+      <button type="button" class="btn" id="allUpi"></button>
+      <button type="button" class="btn" id="allCash"></button>
+    </div>
+    <p class="muted" id="csum" aria-live="polite"></p>
+    <label>Note<input id="cnote" maxlength="80" autocomplete="off" placeholder="Optional"></label>
+    <div class="pair">
+      <label>Date<input id="cdate" type="date"></label>
+      <label>Time<input id="ctime" type="time"></label>
+    </div>
+    <p class="error" id="cerr" role="alert"></p>
+    <div class="acts"><button type="button" class="text close">Cancel</button><button class="btn primary">Save</button></div>
+    <button type="button" class="text danger" id="cdel">Delete entry</button>
+  </form>
+
+  <form class="sheet" id="dueSheet" role="dialog" aria-labelledby="dtitle" novalidate hidden>
+    <h2 id="dtitle">When will they pay?</h2>
+    <p class="muted" id="dwho"></p>
+    <div class="quickDays" id="dquick" role="group" aria-label="Quick dates">
+      <button type="button" class="btn" data-days="1">Tomorrow</button>
+      <button type="button" class="btn" data-days="3">In 3 days</button>
+      <button type="button" class="btn" data-days="7">In a week</button>
+    </div>
+    <label>Pay date<input id="ddate" type="date"></label>
+    <p class="error" id="derr" role="alert"></p>
+    <a class="btn" id="dcal" target="_blank" rel="noopener">Save and add to Google Calendar</a>
+    <p class="muted">Price log warns you here from 3 days before. It cannot ring your phone while closed; a calendar event can.</p>
+    <div class="acts"><button type="button" class="text close">Cancel</button><button class="btn primary">Save date</button></div>
+    <button type="button" class="text danger" id="dclear">Remove date</button>
+  </form>
+
+  <section class="sheet" id="shareSheet" role="dialog" aria-labelledby="shareTitle" hidden>
+    <h2 id="shareTitle">Send on WhatsApp</h2>
+    <div class="segmented" id="sharePeriod" role="group" aria-label="Which log">
+      <button data-mode="day">Daily log</button><button data-mode="week">Weekly log</button>
+    </div>
+    <div class="stepper">
+      <button class="btn icon" id="sharePrev" aria-label="Earlier"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+      <b id="shareLabel"></b>
+      <button class="btn icon" id="shareNext" aria-label="Later"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+    </div>
+    <label>WhatsApp number<input id="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="10 digits, or leave empty to pick a chat"></label>
+    <label>Message<textarea id="message" rows="10"></textarea></label>
+    <p class="error" id="shareErr" role="alert"></p>
+    <a class="btn primary" id="send" target="_blank" rel="noopener">Open WhatsApp</a>
+    <div class="acts"><button class="text close">Close</button><button class="text" id="copy">Copy message</button></div>
+  </section>
+
+  <section class="sheet" id="exportSheet" role="dialog" aria-labelledby="exportTitle" hidden>
+    <h2 id="exportTitle">Export</h2>
+    <p class="muted" id="exportNote"></p>
+    <label>Send to (mobile number)<input id="exportPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="10 digits, or leave empty"></label>
+    <label>Message<textarea id="exportText" rows="10"></textarea></label>
+    <p class="muted" id="smsCount"></p>
+    <p class="error" id="exportErr" role="alert"></p>
+    <a class="btn primary" id="smsSend">Send as SMS</a>
+    <a class="btn" id="waSend" target="_blank" rel="noopener">Send on WhatsApp</a>
+    <div class="acts"><button class="text close">Close</button><button class="text" id="exportCopy">Copy message</button></div>
+  </section>
+
+  <section class="sheet" id="briefSheet" role="dialog" aria-labelledby="greeting" hidden>
+    <h2 id="greeting"></h2>
+    <div id="brief"></div>
+    <div class="acts"><button class="text" id="openReports">Open reports</button><button class="btn primary close">Done</button></div>
+  </section>
+
+  <section class="sheet" id="themeSheet" role="dialog" aria-label="Theme" hidden>
+    <h2>Theme</h2>
+    <div class="segmented" id="modes" role="group" aria-label="Appearance">
+      <button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button>
+    </div>
+    <div class="swatches" id="accents" role="group" aria-label="Colour">
+      <button data-accent="purple">Purple</button><button data-accent="blue">Blue</button><button data-accent="teal">Teal</button><button data-accent="graphite">Graphite</button>
+    </div>
+    <button class="btn primary close">Done</button>
+  </section>
+</div>
+
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>Undo</button></div>
+
+<script src="js/parser.js"></script>
+<script src="js/report.js"></script>
+<script src="js/message.js"></script>
+<script src="js/store.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
